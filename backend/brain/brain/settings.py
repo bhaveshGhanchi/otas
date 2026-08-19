@@ -133,6 +133,10 @@ CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = 'UTC'
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 
 # Redis Cache Configuration
 CACHES = {
@@ -144,9 +148,24 @@ CACHES = {
 
 
 ALLOWED_HOSTS = ['*']
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "http://localhost:3000").split(",")
+    if origin.strip()
+]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
 
 # JWT
 JWT_SECRET = os.getenv('JWT_SECRET', 'some-jwt-secret')
+SDK_AUTH_URL = os.getenv(
+    'SDK_AUTH_URL',
+    'http://uasam:8000/api/project/v1/sdk/backend/key/authenticate/',
+)
+AGENT_AUTH_URL = os.getenv(
+    'AGENT_AUTH_URL',
+    'http://uasam:8000/api/agent/v1/auth/verify/',
+)
 
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
@@ -163,7 +182,10 @@ CORS_ALLOW_HEADERS = [
     'X-OTAS-USER-TOKEN',
     'X-OTAS-AGENT-KEY',
     'X-OTAS-AGENT-SESSION-KEY',
+    'X-OTAS-AGENT-SESSION-TOKEN',
     'X-OTAS-SDK-KEY',
     'X-OTAS-AGENT-ID',
-    'X-OTAS-PROJECT-ID'
+    'X-OTAS-PROJECT-ID',
+    'traceparent',
+    'tracestate',
 ]

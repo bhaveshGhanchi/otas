@@ -7,7 +7,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import Tooltip from "@mui/material/Tooltip";
 
-import MenuContent from "./MenuContent";
+import MenuContent, { type DashboardPage } from "./MenuContent";
 import { useNavigate } from "react-router-dom";
 
 const drawerWidth = 240;
@@ -23,7 +23,7 @@ const Drawer = styled(MuiDrawer)({
   },
 });
 
-interface Project {
+export interface DashboardProject {
   id: string;
   name: string;
   description: string | null;
@@ -41,10 +41,10 @@ export default function SideMenu({
   projects,
   currentProject,
 }: {
-  selectedPage: "home" | "analytics" | "logs";
-  onSelectPage: (page: "home" | "analytics" | "logs") => void;
-  projects: Project[];
-  currentProject?: Project;
+  selectedPage: DashboardPage;
+  onSelectPage: (page: DashboardPage) => void;
+  projects: DashboardProject[];
+  currentProject?: DashboardProject;
 }) {
   const navigate = useNavigate();
 

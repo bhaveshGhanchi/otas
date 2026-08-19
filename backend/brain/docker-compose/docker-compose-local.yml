@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   brain-db:
     image: postgres:16
@@ -25,6 +23,26 @@ services:
       timeout: 5s
       retries: 5
 
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    ports:
+      - "16686:16686"
+      - "4318:4318"
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+
+  integration-gateway:
+    image: caddy:2-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ../../../deploy/Caddyfile.local:/etc/caddy/Caddyfile:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      brain-backend:
+        condition: service_started
+
   brain-backend:
     build:
       context: ..
@@ -39,11 +57,18 @@ services:
       - "8002:8000"
     env_file:
       - ../env/env-local.env
+    environment:
+      OTEL_SERVICE_NAME: otas-brain
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       brain-db:
         condition: service_healthy
       brain-redis:
         condition: service_healthy
+      jaeger:
+        condition: service_started
 
   brain-celery:
     build:
@@ -54,11 +79,16 @@ services:
       - ..:/code
     env_file:
       - ../env/env-local.env
+    environment:
+      OTEL_SERVICE_NAME: otas-brain-celery
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     depends_on:
       brain-db:
         condition: service_healthy
       brain-redis:
         condition: service_healthy
+      jaeger:
+        condition: service_started
 
   brain-celery-beat:
     build:
@@ -69,11 +99,16 @@ services:
       - ..:/code
     env_file:
       - ../env/env-local.env
+    environment:
+      OTEL_SERVICE_NAME: otas-brain-celery-beat
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     depends_on:
       brain-db:
         condition: service_healthy
       brain-redis:
         condition: service_healthy
+      jaeger:
+        condition: service_started
 
 volumes:
   brain_postgres_data:

@@ -1,0 +1,82 @@
+{
+  "benchmark_kind": "isolated_api_backed_load_test",
+  "configuration": {
+    "agent_count": 10,
+    "events_per_run": 162,
+    "execution_id": "20260819T051035110071Z",
+    "measurement_scope": "agent provisioning through API ingestion and eventual-consistency verification",
+    "task_sessions_per_agent": 80,
+    "tasks_per_agent": 80,
+    "total_completed_tasks": 800
+  },
+  "counts": {
+    "accepted_unique_events": 1620,
+    "completed_task_sessions": 800,
+    "completed_tasks": 800,
+    "event_submissions": 1660,
+    "participating_agent_identities": 10,
+    "provisioned_or_supplied_agents": 10,
+    "queried_events": 1620,
+    "runs": 10,
+    "stable_events_after_replay": 1620,
+    "task_sessions": 800
+  },
+  "critical_path": {
+    "max_duration_ms": 3.0,
+    "runs_queried": 10
+  },
+  "environment": {
+    "api_backed": true,
+    "description": "isolated Docker Compose load-test stack; host=Darwin arm64; logical_cpus=10",
+    "load_test_not_daily_production_traffic": true,
+    "persistence_path": "Django APIs -> Redis/Celery -> PostgreSQL"
+  },
+  "generated_at": "2026-08-19T05:16:17.959640+00:00",
+  "git_sha": "41ffa72aefcd39e7aa6ed852cf22e56a8fe527e7",
+  "hardware": {
+    "cpu_count": 10,
+    "machine": "arm64",
+    "processor": "arm",
+    "release": "25.5.0",
+    "system": "Darwin"
+  },
+  "latency_ms": {
+    "api_event_acceptance": {
+      "p50": 92.13,
+      "p95": 148.881,
+      "p99": 267.007
+    },
+    "event_ingestion_lag": {
+      "p50": 94.954,
+      "p95": 156.235,
+      "p99": 272.946
+    }
+  },
+  "lineage": {
+    "acyclic": true,
+    "unique_event_ids": 1620
+  },
+  "mode": "live",
+  "privacy": {
+    "artifact_sanitized": true,
+    "mode": "metadata",
+    "payloads_recorded": false
+  },
+  "production_traffic_claim": false,
+  "reliability": {
+    "duplicate_event_submissions": 40,
+    "event_count_idempotent": true,
+    "failures": 0,
+    "retries": 0
+  },
+  "runtime": {
+    "end_to_end_seconds": 342.826911,
+    "implementation": "CPython",
+    "python": "3.13.5"
+  },
+  "schema": "otas.benchmark-result/v1",
+  "throughput": {
+    "completed_task_sessions_per_second": 2.334,
+    "unique_events_per_second": 4.725
+  }
+}

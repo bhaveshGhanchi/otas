@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemButton from "@mui/material/ListItemButton";
@@ -7,22 +8,28 @@ import Stack from "@mui/material/Stack";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
 import AnalyticsRoundedIcon from "@mui/icons-material/AnalyticsRounded";
 import TimelineIcon from "@mui/icons-material/Timeline";
-import LockIcon from "@mui/icons-material/Lock";
+import AltRouteRoundedIcon from "@mui/icons-material/AltRouteRounded";
 import HelpRoundedIcon from "@mui/icons-material/HelpRounded";
-import TravelExploreIcon from "@mui/icons-material/TravelExplore";
+
+export type DashboardPage = "home" | "runs" | "analytics" | "logs";
 
 export default function MenuContent({
   selectedPage,
   onSelectPage,
 }: {
-  selectedPage: "home" | "analytics" | "logs";
-  onSelectPage: (page: "home" | "analytics" | "logs") => void;
+  selectedPage: DashboardPage;
+  onSelectPage: (page: DashboardPage) => void;
 }) {
   const mainListItems = [
     { text: "Home", icon: <HomeRoundedIcon />, key: "home" },
+    { text: "Runs", icon: <AltRouteRoundedIcon />, key: "runs" },
     { text: "Analytics", icon: <AnalyticsRoundedIcon />, key: "analytics" },
     { text: "Session Logs", icon: <TimelineIcon />, key: "logs" },
-  ];
+  ] satisfies Array<{
+    text: string;
+    icon: ReactNode;
+    key: DashboardPage;
+  }>;
 
   return (
     <Stack sx={{ flexGrow: 1, p: 1, justifyContent: "space-between" }}>
@@ -30,7 +37,7 @@ export default function MenuContent({
         {mainListItems.map((item) => (
           <ListItem key={item.key} disablePadding sx={{ display: "block" }}>
             <ListItemButton
-              onClick={() => onSelectPage(item.key as any)}
+              onClick={() => onSelectPage(item.key)}
               selected={selectedPage === item.key}
             >
               <ListItemIcon>{item.icon}</ListItemIcon>

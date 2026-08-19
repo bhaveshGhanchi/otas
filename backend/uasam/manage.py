@@ -8,6 +8,11 @@ def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'uasam.settings')
     try:
+        from telemetry import setup_telemetry
+        setup_telemetry(os.getenv("OTEL_SERVICE_NAME", "otas-uasam"))
+    except Exception:
+        pass
+    try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
         raise ImportError(

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Agent, AgentKey, AgentSession
+from .models import Agent, AgentHandoff, AgentKey, AgentRun, AgentSession
 
 
 @admin.register(Agent)
@@ -14,4 +14,14 @@ class AgentKeyAdmin(admin.ModelAdmin):
 
 @admin.register(AgentSession)
 class AgentSessionAdmin(admin.ModelAdmin):
+    pass
+
+
+@admin.register(AgentRun)
+class AgentRunAdmin(admin.ModelAdmin):
+    pass
+
+
+@admin.register(AgentHandoff)
+class AgentHandoffAdmin(admin.ModelAdmin):
     pass

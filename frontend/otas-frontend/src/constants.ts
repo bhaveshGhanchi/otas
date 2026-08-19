@@ -1,10 +1,31 @@
-export const ENV = "DEV";
-export const UASAM_ENDPOINT = "http://localhost:8000";
+export const ENV = import.meta.env.MODE === "production" ? "PROD" : "DEV";
+
+function publicApiBase(value: string | undefined, fallback: string): string {
+  if (value === "" || value === "relative") return "";
+  return value || fallback;
+}
+
+export const UASAM_ENDPOINT = publicApiBase(
+  import.meta.env.VITE_UASAM_ENDPOINT,
+  "http://localhost:8000",
+);
 /** Event capture & analytics (path-timeseries, session events). */
-export const BRAIN_ENDPOINT = "http://localhost:8002";
-export const GOVERNOR_ENDPOINT = "http://localhost:8008";
+export const BRAIN_ENDPOINT = publicApiBase(
+  import.meta.env.VITE_BRAIN_ENDPOINT,
+  "http://localhost:8002",
+);
+/** Single-origin endpoint used by agent integrations and generated manifests. */
+export const OTAS_INTEGRATION_ENDPOINT = publicApiBase(
+  import.meta.env.VITE_OTAS_ENDPOINT,
+  UASAM_ENDPOINT === BRAIN_ENDPOINT ? UASAM_ENDPOINT : "http://localhost:8080",
+);
+export const GOVERNOR_ENDPOINT = publicApiBase(
+  import.meta.env.VITE_GOVERNOR_ENDPOINT,
+  "http://localhost:8008",
+);
 
 export const SIGN_UP_V1_INIT_ENDPOINT = UASAM_ENDPOINT + "/api/user/v1/create/";
+export const LOGIN_V1_ENDPOINT = UASAM_ENDPOINT + "/api/user/v1/login/";
 
 export const USER_AUTHENTICATE_V1_ENDPOINT =
   UASAM_ENDPOINT + "/api/user/v1/authenticate/";
@@ -42,6 +63,10 @@ export const PROJECT_LIST_ENDPOINT = PROJECT_LIST_V1_ENDPOINT;
 export const CREATE_PROJECT_ENDPOINT =
   UASAM_ENDPOINT + "/api/project/v1/create/";
 export const AGENT_LIST_V1_ENDPOINT = UASAM_ENDPOINT + "/api/agent/v1/list/";
+export const AGENT_CREATE_V1_ENDPOINT =
+  UASAM_ENDPOINT + "/api/agent/v1/create/";
+export const AGENT_KEY_CREATE_ENDPOINT =
+  UASAM_ENDPOINT + "/api/agent/v1/agents/key/create/";
 export const BACKEND_SDK_KEY_CREATE_ENDPOINT =
   UASAM_ENDPOINT + "/api/project/v1/sdk/backend/key/create/";
 export const BACKEND_SDK_KEY_LIST_ENDPOINT =
@@ -50,6 +75,12 @@ export const BACKEND_SDK_KEY_REVOKE_ENDPOINT =
   UASAM_ENDPOINT + "/api/project/v1/sdk/backend/key/revoke/";
 export const AGENT_SESSION_LIST_V1_ENDPOINT =
   UASAM_ENDPOINT + "/api/agent/v1/sessions/list/";
+export const AGENT_RUN_LIST_V1_ENDPOINT =
+  UASAM_ENDPOINT + "/api/agent/v1/runs/list/";
+export const AGENT_RUN_DETAIL_V1_ENDPOINT = (runId: string) =>
+  `${UASAM_ENDPOINT}/api/agent/v1/run/${encodeURIComponent(runId)}/detail/`;
+export const AGENT_RUN_TREE_V1_ENDPOINT = (runId: string) =>
+  `${UASAM_ENDPOINT}/api/agent/v1/run/${encodeURIComponent(runId)}/tree/`;
 
 export const AGENT_PATH_TIMESERIES_ENDPOINT =
   BRAIN_ENDPOINT + "/api/v1/agent/path-timeseries/";
@@ -61,3 +92,16 @@ export const AGENT_LATENCY_PERCENTILES_ENDPOINT =
   BRAIN_ENDPOINT + "/api/v1/agent/latency-percentiles/";
 export const AGENT_ERROR_COUNT_ENDPOINT =
   BRAIN_ENDPOINT + "/api/v1/agent/error-count/";
+export const PROJECT_TOKEN_ANALYTICS_ENDPOINT =
+  BRAIN_ENDPOINT + "/api/v1/project/token-analytics/";
+
+export const AGENT_RUN_EVENTS_ENDPOINT =
+  BRAIN_ENDPOINT + "/api/v1/agent/run/events/";
+export const AGENT_RUN_SUMMARY_ENDPOINT =
+  BRAIN_ENDPOINT + "/api/v1/agent/run/summary/";
+export const AGENT_RUN_CRITICAL_PATH_ENDPOINT =
+  BRAIN_ENDPOINT + "/api/v1/agent/run/critical-path/";
+
+/** Use `{trace_id}` as the placeholder, or provide a Jaeger base trace URL. */
+export const JAEGER_TRACE_URL_TEMPLATE =
+  import.meta.env.VITE_JAEGER_TRACE_URL_TEMPLATE || "";

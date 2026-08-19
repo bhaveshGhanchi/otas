@@ -19,7 +19,7 @@ At the start of **every new task or process**, you must create an Agent Session 
 **Request:**
 
 ```
-POST http://localhost:8000/api/agent/v1/session/create/
+POST http://localhost:8080/api/agent/v1/session/create/
 ```
 
 **Headers:**
@@ -47,12 +47,14 @@ Content-Type: application/json
   "status_description": "agent_session_created",
   "response": {
     "Header_value": "X-OTAS-AGENT-SESSION-TOKEN",
-    "jwt_token": "<YOUR_SESSION_JWT>"
+    "jwt_token": "<YOUR_SESSION_JWT>",
+    "traceparent": "00-<trace-id>-<span-id>-01"
   }
 }
 ```
 
 **→ Store the `jwt_token` value. This is your `X-OTAS-AGENT-SESSION-TOKEN` for this session.**
+**→ Store `traceparent`. Send it on every subsequent OTAS log so model and tool calls stay on one OpenTelemetry trace.**
 
 ---
 
@@ -85,7 +87,7 @@ When you need to call any API **outside** of `{{PROJECT_DOMAIN}}`, you must:
 **Log Request:**
 
 ```
-POST http://localhost:8002/api/v1/backend/log/agent/
+POST http://localhost:8080/api/v1/backend/log/agent/
 ```
 
 **Headers:**
@@ -93,6 +95,7 @@ POST http://localhost:8002/api/v1/backend/log/agent/
 ```
 X-OTAS-AGENT-SESSION-TOKEN: <YOUR_SESSION_JWT>
 X-OTAS-AGENT-KEY: {{AGENT_KEY}}
+traceparent: <TRACEPARENT FROM SESSION CREATE>
 Content-Type: application/json
 ```
 
@@ -100,7 +103,7 @@ Content-Type: application/json
 
 ```json
 {
-  "project_id": "{{PROJECT_ID}}",
+  "event_id": "<UUID stable across retries>",
   "path": "/api/v1/the-external-path",
   "method": "POST",
   "status_code": 200,
@@ -134,6 +137,7 @@ Content-Type: application/json
 | Out-of-domain requests | **Always** log via the OTAS logging endpoint after the call       |
 | Agent Key              | Use only in session creation and external request logging headers |
 | Session token          | Never reuse a session token across separate processes             |
+| Traceparent            | Reuse the session `traceparent` on every OTAS log call            |
 
 ---
 
@@ -143,8 +147,8 @@ Content-Type: application/json
 | -------------------- | ---------------------------------------------------- |
 | Agent Key Header     | `X-OTAS-AGENT-KEY`                                   |
 | Session Token Header | `X-OTAS-AGENT-SESSION-TOKEN`                         |
-| Session Create URL   | `http://localhost:8000/api/agent/v1/session/create/` |
-| External Log URL     | `http://localhost:8002/api/v1/backend/log/agent/`    |
+| Session Create URL   | `http://localhost:8080/api/agent/v1/session/create/` |
+| External Log URL     | `http://localhost:8080/api/v1/backend/log/agent/`    |
 | Project Domain       | `{{PROJECT_DOMAIN}}`                                 |
 | Project ID           | `{{PROJECT_ID}}`                                     |
 | Agent Key            | `{{AGENT_KEY}}`                                      |

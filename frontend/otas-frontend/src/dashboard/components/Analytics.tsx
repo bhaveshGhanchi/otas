@@ -11,10 +11,11 @@ import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
 import CircularProgress from "@mui/material/CircularProgress";
+import Alert from "@mui/material/Alert";
 import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import CloseIcon from "@mui/icons-material/Close";
 import { useAuth } from "../../AuthContext";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   LineChart,
@@ -33,7 +34,12 @@ import {
   AGENT_SESSION_LIST_V1_ENDPOINT,
   AGENT_LATENCY_PERCENTILES_ENDPOINT,
   AGENT_ERROR_COUNT_ENDPOINT,
+  PROJECT_TOKEN_ANALYTICS_ENDPOINT,
 } from "../../constants";
+import type {
+  ProjectTokenAnalyticsResponse,
+  TokenUsageSource,
+} from "../types/tokenAnalytics";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -46,6 +52,13 @@ function getLast7Days() {
   const start = new Date();
   start.setDate(start.getDate() - 6);
   return { start: formatDate(start), end: formatDate(end) };
+}
+
+function formatTokenCount(value: number, compact = false) {
+  return new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 0,
+    notation: compact ? "compact" : "standard",
+  }).format(value);
 }
 
 function buildLast7DaysBuckets(): { date: string; sessions: number }[] {
@@ -191,7 +204,7 @@ function SessionsPerDayChart({
         <Tooltip
           contentStyle={{ fontSize: 12, borderRadius: 8 }}
           labelFormatter={(l) => `Date: ${l}`}
-          formatter={(v: any) => [v, "Sessions"]}
+          formatter={(value) => [value, "Sessions"]}
         />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Line
@@ -256,7 +269,10 @@ function LatencyBarChart({
         <Tooltip
           contentStyle={{ fontSize: 12, borderRadius: 8 }}
           labelFormatter={(l) => `Date: ${l}`}
-          formatter={(value: any, name: string) => [`${value} ms`, name]}
+          formatter={(value, name) => [
+            `${value} ms`,
+            name ?? "",
+          ]}
         />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Bar
@@ -315,7 +331,7 @@ function ErrorCountChart({
         <Tooltip
           contentStyle={{ fontSize: 12, borderRadius: 8 }}
           labelFormatter={(l) => `Date: ${l}`}
-          formatter={(v: any) => [v, "Errors"]}
+          formatter={(value) => [value, "Errors"]}
         />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Line
@@ -329,6 +345,318 @@ function ErrorCountChart({
         />
       </LineChart>
     </ResponsiveContainer>
+  );
+}
+
+interface AnalyticsAgent {
+  id: string;
+  name: string;
+  provider?: string;
+  description?: string | null;
+}
+
+interface TokenChartRow {
+  key: string;
+  agentName: string;
+  chartLabel: string;
+  source: TokenUsageSource;
+  sourceLabel: string;
+  input_tokens: number;
+  output_tokens: number;
+  reasoning_tokens: number;
+  total_tokens: number;
+  eventsWithUsage: number;
+  eventCount: number;
+  coverageRatio: number;
+}
+
+function TokenUsageSection({
+  data,
+  agents,
+  loading,
+  error,
+  start,
+  end,
+}: {
+  data: ProjectTokenAnalyticsResponse | null;
+  agents: AnalyticsAgent[];
+  loading: boolean;
+  error: string | null;
+  start: string;
+  end: string;
+}) {
+  const [displayLimit, setDisplayLimit] = useState("10");
+  const agentNames = new Map(agents.map((agent) => [agent.id, agent.name]));
+  const rows: TokenChartRow[] = (data?.agents ?? [])
+    .flatMap((agent) =>
+      (["reported", "estimated"] as const).flatMap((source) => {
+        const usage = agent.sources[source];
+        if (usage.event_count === 0) return [];
+        const agentName =
+          (agent.agent_id ? agentNames.get(agent.agent_id) : null) ??
+          (agent.agent_id
+            ? `Agent ${agent.agent_id.slice(0, 8)}`
+            : "Unattributed events");
+        const sourceLabel =
+          source === "reported" ? "Provider-reported" : "CLI estimate";
+        const shortenedName =
+          agentName.length > 24 ? `${agentName.slice(0, 23)}…` : agentName;
+        return [
+          {
+            key: `${agent.agent_id ?? "unattributed"}-${source}`,
+            agentName,
+            chartLabel: `${shortenedName} · ${sourceLabel} · ${formatTokenCount(usage.total_tokens, true)} total`,
+            source,
+            sourceLabel,
+            input_tokens: usage.input_tokens,
+            output_tokens: usage.output_tokens,
+            reasoning_tokens: usage.reasoning_tokens,
+            total_tokens: usage.total_tokens,
+            eventsWithUsage: agent.events_with_usage,
+            eventCount: agent.event_count,
+            coverageRatio: agent.coverage_ratio,
+          },
+        ];
+      }),
+    )
+    .sort(
+      (left, right) =>
+        right.total_tokens - left.total_tokens ||
+        left.agentName.localeCompare(right.agentName),
+    );
+  const visibleRows =
+    displayLimit === "all" ? rows : rows.slice(0, Number(displayLimit));
+  const chartHeight = Math.max(280, visibleRows.length * 52);
+  const hiddenCount = rows.length - visibleRows.length;
+  const reportedTotal = data?.totals.sources.reported.total_tokens ?? 0;
+  const estimatedTotal = data?.totals.sources.estimated.total_tokens ?? 0;
+
+  return (
+    <Box
+      component="section"
+      aria-labelledby="token-analytics-title"
+      sx={{
+        border: "1px solid",
+        borderColor: "divider",
+        borderRadius: 2,
+        p: { xs: 1.5, sm: 2 },
+        mb: 3,
+        bgcolor: "background.paper",
+        boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
+      }}
+    >
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        alignItems={{ xs: "flex-start", sm: "center" }}
+        justifyContent="space-between"
+        spacing={1.5}
+        sx={{ mb: 1.5 }}
+      >
+        <Box>
+          <Typography id="token-analytics-title" variant="subtitle1" fontWeight={700}>
+            Tokens by agent
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Input, output, and reasoning usage · {start} → {end}
+          </Typography>
+        </Box>
+        {rows.length > 10 && (
+          <FormControl size="small" sx={{ minWidth: 145 }}>
+            <InputLabel id="token-agent-limit-label">Show rows</InputLabel>
+            <Select
+              labelId="token-agent-limit-label"
+              value={displayLimit}
+              label="Show rows"
+              onChange={(event) => setDisplayLimit(event.target.value)}
+            >
+              <MenuItem value="10">Top 10</MenuItem>
+              <MenuItem value="25">Top 25</MenuItem>
+              <MenuItem value="all">All agents</MenuItem>
+            </Select>
+          </FormControl>
+        )}
+      </Stack>
+
+      <Alert severity="info" sx={{ mb: 2 }}>
+        CLI estimates are approximations, not billing-grade data. Reported
+        counts come from provider or integration payloads; pricing and costs
+        are not calculated here.
+      </Alert>
+
+      {loading ? (
+        <Box
+          role="status"
+          aria-label="Loading token analytics"
+          sx={{ display: "flex", justifyContent: "center", py: 8 }}
+        >
+          <CircularProgress size={32} />
+        </Box>
+      ) : error ? (
+        <Alert severity="error">{error}</Alert>
+      ) : rows.length === 0 ? (
+        <Box sx={{ py: 7, textAlign: "center" }}>
+          <Typography variant="body2" color="text.secondary">
+            No token usage was recorded for this period.
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            Coverage: 0/{data?.totals.event_count ?? 0} events
+          </Typography>
+        </Box>
+      ) : (
+        <>
+          <Stack
+            direction="row"
+            flexWrap="wrap"
+            useFlexGap
+            spacing={1}
+            sx={{ mb: 2 }}
+          >
+            <Chip
+              label={`Provider-reported total: ${formatTokenCount(reportedTotal)}`}
+              size="small"
+              color="success"
+              variant="outlined"
+            />
+            <Chip
+              label={`CLI-estimated total: ${formatTokenCount(estimatedTotal)}`}
+              size="small"
+              color="warning"
+              variant="outlined"
+            />
+            <Chip
+              label={`Coverage: ${data?.totals.events_with_usage ?? 0}/${data?.totals.event_count ?? 0} events`}
+              size="small"
+              variant="outlined"
+            />
+          </Stack>
+
+          <Box
+            role="img"
+            aria-label="Stacked token totals by agent and reporting source"
+            sx={{ width: "100%", maxHeight: 640, overflowY: "auto" }}
+          >
+            <ResponsiveContainer width="100%" height={chartHeight}>
+              <BarChart
+                accessibilityLayer
+                layout="vertical"
+                data={visibleRows}
+                margin={{ top: 8, right: 24, left: 16, bottom: 8 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="rgba(0,0,0,0.06)"
+                />
+                <XAxis
+                  type="number"
+                  tick={{ fontSize: 11 }}
+                  tickFormatter={(value) =>
+                    formatTokenCount(Number(value), true)
+                  }
+                />
+                <YAxis
+                  type="category"
+                  dataKey="chartLabel"
+                  width={210}
+                  interval={0}
+                  tick={{ fontSize: 11 }}
+                />
+                <Tooltip
+                  contentStyle={{ fontSize: 12, borderRadius: 8 }}
+                  formatter={(value, name) => [
+                    formatTokenCount(Number(value)),
+                    String(name),
+                  ]}
+                />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar
+                  dataKey="input_tokens"
+                  name="Input"
+                  stackId="tokens"
+                  fill="#2563eb"
+                />
+                <Bar
+                  dataKey="output_tokens"
+                  name="Output"
+                  stackId="tokens"
+                  fill="#16a34a"
+                />
+                <Bar
+                  dataKey="reasoning_tokens"
+                  name="Reasoning"
+                  stackId="tokens"
+                  fill="#7c3aed"
+                  radius={[0, 3, 3, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </Box>
+
+          <Box
+            component="ul"
+            aria-label="Token totals and event coverage"
+            sx={{
+              listStyle: "none",
+              p: 0,
+              m: 0,
+              mt: 2,
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                md: "repeat(2, minmax(0, 1fr))",
+              },
+              gap: 1,
+            }}
+          >
+            {visibleRows.map((row) => (
+              <Box
+                component="li"
+                key={row.key}
+                sx={{
+                  border: "1px solid",
+                  borderColor: "divider",
+                  borderRadius: 1.5,
+                  p: 1.25,
+                }}
+              >
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  justifyContent="space-between"
+                  spacing={1}
+                >
+                  <Typography variant="body2" fontWeight={600} noWrap>
+                    {row.agentName}
+                  </Typography>
+                  <Chip
+                    label={row.sourceLabel}
+                    size="small"
+                    color={row.source === "reported" ? "success" : "warning"}
+                    variant="outlined"
+                  />
+                </Stack>
+                <Typography variant="body2" sx={{ mt: 0.5 }}>
+                  {formatTokenCount(row.total_tokens)} total tokens
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Coverage: {row.eventsWithUsage}/{row.eventCount} events (
+                  {Math.round(row.coverageRatio * 100)}%)
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+          {hiddenCount > 0 && (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ display: "block", mt: 1.5 }}
+            >
+              {hiddenCount} lower-usage source row
+              {hiddenCount === 1 ? "" : "s"} hidden.
+            </Typography>
+          )}
+        </>
+      )}
+    </Box>
   );
 }
 
@@ -429,7 +757,7 @@ export default function Analytics({
   agents = [],
 }: {
   projectId: string | undefined;
-  agents: any[];
+  agents: AnalyticsAgent[];
 }) {
   const { accessToken } = useAuth();
   const navigate = useNavigate();
@@ -438,11 +766,14 @@ export default function Analytics({
   const agentIdFromUrl = searchParams.get("agent_id");
   const [selectedAgentId, setSelectedAgentId] = useState<string>("");
 
-  const setAgentInUrl = (id: string, replace = false) => {
-    const next = new URLSearchParams(searchParams);
-    next.set("agent_id", id);
-    navigate({ search: next.toString(), hash: "analytics" }, { replace });
-  };
+  const setAgentInUrl = useCallback(
+    (id: string, replace = false) => {
+      const next = new URLSearchParams(searchParams);
+      next.set("agent_id", id);
+      navigate({ search: next.toString(), hash: "analytics" }, { replace });
+    },
+    [navigate, searchParams],
+  );
 
   useEffect(() => {
     if (agents.length === 0) return;
@@ -453,7 +784,7 @@ export default function Analytics({
       setSelectedAgentId(firstId);
       setAgentInUrl(firstId, true);
     }
-  }, [agents, agentIdFromUrl]);
+  }, [agents, agentIdFromUrl, setAgentInUrl]);
 
   const handleAgentChange = (newId: string) => {
     setSelectedAgentId(newId);
@@ -462,6 +793,60 @@ export default function Analytics({
 
   const selectedAgent = agents.find((a) => a.id === selectedAgentId);
   const { start, end } = getLast7Days();
+
+  // ── project token analytics ──────────────────────────────────────────────
+  const [tokenData, setTokenData] =
+    useState<ProjectTokenAnalyticsResponse | null>(null);
+  const [tokenLoading, setTokenLoading] = useState(false);
+  const [tokenError, setTokenError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!accessToken || !projectId) {
+      setTokenData(null);
+      return;
+    }
+    const controller = new AbortController();
+    const fetchTokenAnalytics = async () => {
+      setTokenLoading(true);
+      setTokenError(null);
+      try {
+        const query = new URLSearchParams({
+          start_date: start,
+          end_date: end,
+        });
+        const response = await fetch(
+          `${PROJECT_TOKEN_ANALYTICS_ENDPOINT}?${query.toString()}`,
+          {
+            headers: {
+              "X-OTAS-USER-TOKEN": accessToken,
+              "X-OTAS-PROJECT-ID": projectId,
+            },
+            signal: controller.signal,
+          },
+        );
+        const result =
+          (await response.json()) as ProjectTokenAnalyticsResponse;
+        if (!response.ok || result.status !== 1) {
+          throw new Error(
+            result.status_description || "Token analytics are unavailable.",
+          );
+        }
+        setTokenData(result);
+      } catch (requestError) {
+        if (controller.signal.aborted) return;
+        setTokenData(null);
+        setTokenError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Token analytics are unavailable.",
+        );
+      } finally {
+        if (!controller.signal.aborted) setTokenLoading(false);
+      }
+    };
+    fetchTokenAnalytics();
+    return () => controller.abort();
+  }, [accessToken, projectId, start, end]);
 
   // ── path timeseries ──────────────────────────────────────────────────────
   const [timeseriesData, setTimeseriesData] = useState<
@@ -493,7 +878,7 @@ export default function Analytics({
       }
     };
     fetch_();
-  }, [selectedAgentId, projectId, accessToken]);
+  }, [selectedAgentId, projectId, accessToken, start, end]);
 
   // ── sessions per day ─────────────────────────────────────────────────────
   const [sessionsPerDay, setSessionsPerDay] = useState<
@@ -534,7 +919,7 @@ export default function Analytics({
       }
     };
     fetch_();
-  }, [selectedAgentId, projectId, accessToken]);
+  }, [selectedAgentId, projectId, accessToken, start, end]);
 
   // ── latency percentiles ──────────────────────────────────────────────────
   const [latencyData, setLatencyData] = useState<
@@ -571,7 +956,7 @@ export default function Analytics({
       }
     };
     fetch_();
-  }, [selectedAgentId, projectId, accessToken]);
+  }, [selectedAgentId, projectId, accessToken, start, end]);
 
   // ── error counts ─────────────────────────────────────────────────────────
   const [errorData, setErrorData] = useState<
@@ -603,13 +988,22 @@ export default function Analytics({
       }
     };
     fetch_();
-  }, [selectedAgentId, projectId, accessToken]);
+  }, [selectedAgentId, projectId, accessToken, start, end]);
 
   return (
     <Box sx={{ width: "100%", maxWidth: { sm: "100%", md: "1700px" } }}>
       <Typography component="h2" variant="h6" sx={{ mb: 2 }}>
         Analytics
       </Typography>
+
+      <TokenUsageSection
+        data={tokenData}
+        agents={agents}
+        loading={tokenLoading}
+        error={tokenError}
+        start={start}
+        end={end}
+      />
 
       {/* Agent selector */}
       <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 3 }}>

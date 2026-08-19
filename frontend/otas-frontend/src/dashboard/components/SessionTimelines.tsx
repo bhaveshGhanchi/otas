@@ -8,15 +8,14 @@ import Stack from "@mui/material/Stack";
 import AppNavbar from "./AppNavbar";
 import Header from "./Header";
 import SideMenu from "./SideMenu";
+import type { DashboardPage } from "./MenuContent";
 import AppTheme from "../../shared-ui-theme/AppTheme";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../AuthContext";
 import { AGENT_LIST_V1_ENDPOINT, PROJECT_LIST_ENDPOINT, AGENT_SESSION_EVENTS_ENDPOINT } from "../../constants";
 import {
   Alert,
-  Accordion,
   AccordionDetails,
-  AccordionSummary,
   Button,
   Chip,
   CircularProgress,
@@ -69,6 +68,8 @@ interface SessionLogEvent {
   custom_properties: unknown;
   error: string | null;
   metadata: unknown;
+  trace_id?: string | null;
+  span_id?: string | null;
   created_at: string;
 }
 
@@ -86,6 +87,43 @@ function timelineDotColor(status: number): string {
   if (status >= 400) return "#ed6c02";
   if (status >= 200 && status < 300) return "#2e7d32";
   return "#9e9e9e";
+}
+
+function estimatedTokenTotal(value: unknown): number | null {
+  if (!value || typeof value !== "object") return null;
+  const tokenUsage = (value as Record<string, unknown>).token_usage;
+  if (!tokenUsage || typeof tokenUsage !== "object") return null;
+  const usage = tokenUsage as Record<string, unknown>;
+  const total =
+    usage.total_tokens_estimated ??
+    (usage.source === "estimated" ? usage.total_tokens : null);
+  return typeof total === "number" && total > 0 ? total : null;
+}
+
+function contentLabels(method: string): [string, string] {
+  switch (method) {
+    case "PROMPT":
+      return ["Prompt", "Response"];
+    case "RESPONSE":
+      return ["Input", "Assistant response"];
+    case "REASONING":
+      return ["Input", "Visible reasoning summary"];
+    case "SHELL":
+      return ["Shell command", "Shell output"];
+    case "FILE_EDIT":
+      return ["File", "Diff"];
+    default:
+      return ["Request", "Response"];
+  }
+}
+
+function prettyJson(value: unknown): string {
+  if (value == null) return "—";
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return String(value);
+  }
 }
 
 function SessionLogsTimeline({
@@ -127,7 +165,10 @@ function SessionLogsTimeline({
     setError(null);
 
     try {
-      const url = new URL(AGENT_SESSION_EVENTS_ENDPOINT);
+      const url = new URL(
+        AGENT_SESSION_EVENTS_ENDPOINT,
+        window.location.origin,
+      );
       url.searchParams.set("session_id", sessionId);
       url.searchParams.set("limit", "200");
 
@@ -231,6 +272,7 @@ function SessionLogsTimeline({
         {events.map((ev) => {
           const isExpanded = expandedEventId === ev.event_id;
           const dotColor = timelineDotColor(ev.status_code);
+          const tokenTotal = estimatedTokenTotal(ev.custom_properties);
 
           return (
             <Box
@@ -293,6 +335,21 @@ function SessionLogsTimeline({
                         size="small"
                         variant="outlined"
                       />
+                      {tokenTotal !== null && (
+                        <Chip
+                          label={`≈${tokenTotal} tokens`}
+                          size="small"
+                          variant="outlined"
+                        />
+                      )}
+                      {ev.trace_id && (
+                        <Chip
+                          label={`trace ${ev.trace_id.slice(0, 8)}…`}
+                          size="small"
+                          variant="outlined"
+                          sx={{ fontFamily: "monospace" }}
+                        />
+                      )}
                     </Stack>
                   </Box>
 
@@ -340,6 +397,7 @@ function CollapseContent({
   ev: SessionLogEvent;
 }) {
   if (!isExpanded) return null;
+  const [requestLabel, responseLabel] = contentLabels(ev.method);
 
   return (
     <Box>
@@ -349,12 +407,18 @@ function CollapseContent({
         <Typography variant="body2">
           <b>Event ID:</b> {ev.event_id}
         </Typography>
+        {ev.trace_id && (
+          <Typography variant="body2" sx={{ fontFamily: "monospace" }}>
+            <b>Trace ID:</b> {ev.trace_id}
+            {ev.span_id ? `  ·  span ${ev.span_id}` : ""}
+          </Typography>
+        )}
 
         {ev.error && <Alert severity="error">{ev.error}</Alert>}
 
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-            Request
+            {requestLabel}
           </Typography>
           <Typography
             variant="caption"
@@ -381,7 +445,7 @@ function CollapseContent({
 
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-            Response
+            {responseLabel}
           </Typography>
           <Typography
             variant="caption"
@@ -411,6 +475,30 @@ function CollapseContent({
             ? `Response Content-Type: ${ev.response_content_type}`
             : "Response Content-Type: —"}
         </Typography>
+
+        <Box>
+          <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+            Telemetry
+          </Typography>
+          <Typography
+            variant="caption"
+            component="pre"
+            sx={{
+              whiteSpace: "pre-wrap",
+              wordBreak: "break-word",
+              p: 1.5,
+              borderRadius: 2,
+              bgcolor: "action.hover",
+              m: 0,
+              fontFamily: "monospace",
+              fontSize: "0.78rem",
+            }}
+          >
+            <b>Properties:</b> {prettyJson(ev.custom_properties)}
+            {"\n\n"}
+            <b>Metadata:</b> {prettyJson(ev.metadata)}
+          </Typography>
+        </Box>
       </Stack>
     </Box>
   );
@@ -423,8 +511,8 @@ export default function SessionLogPages(props: { disableCustomTheme?: boolean })
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [agents, setAgents] = useState<Agent[]>([]);
-  const [agentsLoading, setAgentsLoading] = useState(false);
-  const [selectedPage, setSelectedPage] = useState<"home" | "analytics" | "logs">("logs");
+  const [, setAgentsLoading] = useState(false);
+  const [selectedPage, setSelectedPage] = useState<DashboardPage>("logs");
   const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
@@ -503,27 +591,7 @@ export default function SessionLogPages(props: { disableCustomTheme?: boolean })
     fetchAgents();
   }, [project_id, accessToken]);
 
-  const refreshAgents = async () => {
-    if (!accessToken || !project_id) return;
-
-    try {
-      const res = await fetch(AGENT_LIST_V1_ENDPOINT, {
-        headers: {
-          "X-OTAS-USER-TOKEN": accessToken,
-          "X-OTAS-PROJECT-ID": project_id,
-        },
-      });
-
-      const result = await res.json();
-
-      if (result.status === 1) {
-        setAgents(result.response.agents);
-      }
-    } catch (err) {
-      console.error("Failed to refresh agents", err);
-    }
-  };
-  const handleSelectPage = (page: "home" | "analytics" | "logs") => {
+  const handleSelectPage = (page: DashboardPage) => {
   setSelectedPage(page);
 
   const params = new URLSearchParams(searchParams);
@@ -545,7 +613,12 @@ export default function SessionLogPages(props: { disableCustomTheme?: boolean })
           currentProject={currentProject}
         />
 
-        <AppNavbar />
+        <AppNavbar
+          selectedPage={selectedPage}
+          onSelectPage={handleSelectPage}
+          projects={projects}
+          currentProject={currentProject}
+        />
 
         <Box
           component="main"

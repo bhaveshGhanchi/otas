@@ -39,6 +39,11 @@ services:
       - "8000:8000"
     env_file:
       - ../env/env-local.env
+    environment:
+      OTEL_SERVICE_NAME: otas-uasam
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://host.docker.internal:4318
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       uasam-db:
         condition: service_healthy

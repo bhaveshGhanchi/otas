@@ -13,9 +13,12 @@ import SideMenu from "./components/SideMenu";
 import AppTheme from "../shared-ui-theme/AppTheme";
 import Analytics from "./components/Analytics";
 import SessionTimeline from "./components/SessionLogs";
+import Runs from "./components/Runs";
+import RunDetail from "./components/RunDetail";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { AGENT_LIST_V1_ENDPOINT, PROJECT_LIST_ENDPOINT } from "../constants";
+import type { DashboardPage } from "./components/MenuContent";
 
 interface Project {
   id: string;
@@ -29,18 +32,24 @@ interface Project {
   privilege: number;
 }
 
+interface Agent {
+  id: string;
+  name: string;
+  provider?: string;
+}
+
 export default function Dashboard(props: { disableCustomTheme?: boolean }) {
   const navigate = useNavigate();
   const { accessToken } = useAuth();
-  const { project_id } = useParams();
+  const { project_id, run_id } = useParams();
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
-  const [agents, setAgents] = useState<any[]>([]);
+  const [agents, setAgents] = useState<Agent[]>([]);
   const [agentsLoading, setAgentsLoading] = useState(false);
 
-  const [selectedPage, setSelectedPage] = useState<
-    "home" | "analytics" | "logs"
-  >("home");
+  const [selectedPage, setSelectedPage] = useState<DashboardPage>(
+    run_id ? "runs" : "home",
+  );
 
   useEffect(() => {
     if (!accessToken) return;
@@ -68,7 +77,7 @@ export default function Dashboard(props: { disableCustomTheme?: boolean }) {
     fetchProjects();
   }, [accessToken]);
 
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
   useEffect(() => {
     document.title = "Otas - Dashboard";
@@ -91,19 +100,24 @@ export default function Dashboard(props: { disableCustomTheme?: boolean }) {
 
   useEffect(() => {
     const handleHashChange = () => {
+      if (run_id) {
+        setSelectedPage("runs");
+        return;
+      }
       const hash = window.location.hash.replace("#", "");
       if (
         hash === "analytics" ||
         hash === "home" ||
-        hash === "logs"
+        hash === "logs" ||
+        hash === "runs"
       ) {
-        setSelectedPage(hash as typeof selectedPage);
+        setSelectedPage(hash);
       }
     };
     handleHashChange();
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
-  }, []);
+  }, [run_id]);
 
   useEffect(() => {
     if (!accessToken || !project_id) return;
@@ -157,23 +171,36 @@ export default function Dashboard(props: { disableCustomTheme?: boolean }) {
     }
   };
 
+  const handleSelectPage = (page: DashboardPage) => {
+    setSelectedPage(page);
+    const params = new URLSearchParams(searchParams);
+    params.delete("session_id");
+    navigate(
+      {
+        pathname: `/dashboard/${project_id ?? ""}`,
+        search: params.toString(),
+        hash: page,
+      },
+      { replace: true },
+    );
+  };
+
   return (
     <AppTheme {...props}>
       <CssBaseline enableColorScheme />
       <Box sx={{ display: "flex" }}>
         <SideMenu
           selectedPage={selectedPage}
-          onSelectPage={(page) => {
-            setSelectedPage(page);
-            const params = new URLSearchParams(searchParams);
-            params.delete("session_id");
-            setSearchParams(params, { replace: true });
-            window.location.hash = page;
-          }}
+          onSelectPage={handleSelectPage}
           projects={projects}
           currentProject={currentProject}
         />
-        <AppNavbar />
+        <AppNavbar
+          selectedPage={selectedPage}
+          onSelectPage={handleSelectPage}
+          projects={projects}
+          currentProject={currentProject}
+        />
         <Box
           component="main"
           sx={(theme) => ({
@@ -216,6 +243,12 @@ export default function Dashboard(props: { disableCustomTheme?: boolean }) {
             {selectedPage === "logs" && (
               <SessionTimeline projectId={project_id} agents={agents} />
             )}
+            {selectedPage === "runs" &&
+              (project_id && run_id ? (
+                <RunDetail projectId={project_id} runId={run_id} />
+              ) : (
+                <Runs projectId={project_id} />
+              ))}
           </Stack>
         </Box>
       </Box>

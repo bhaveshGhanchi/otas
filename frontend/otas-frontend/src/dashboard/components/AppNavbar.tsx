@@ -11,6 +11,8 @@ import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import SideMenuMobile from "./SideMenuMobile";
 import MenuButton from "./MenuButton";
 import ColorModeIconDropdown from "../../shared-ui-theme/ColorModeIconDropdown";
+import type { DashboardPage } from "./MenuContent";
+import type { DashboardProject } from "./SideMenu";
 
 const Toolbar = styled(MuiToolbar)({
   width: "100%",
@@ -28,7 +30,17 @@ const Toolbar = styled(MuiToolbar)({
   },
 });
 
-export default function AppNavbar() {
+export default function AppNavbar({
+  selectedPage,
+  onSelectPage,
+  projects,
+  currentProject,
+}: {
+  selectedPage: DashboardPage;
+  onSelectPage: (page: DashboardPage) => void;
+  projects: DashboardProject[];
+  currentProject?: DashboardProject;
+}) {
   const [open, setOpen] = React.useState(false);
 
   const toggleDrawer = (newOpen: boolean) => () => {
@@ -76,7 +88,14 @@ export default function AppNavbar() {
           <MenuButton aria-label="menu" onClick={toggleDrawer(true)}>
             <MenuRoundedIcon />
           </MenuButton>
-          <SideMenuMobile open={open} toggleDrawer={toggleDrawer} />
+          <SideMenuMobile
+            open={open}
+            toggleDrawer={toggleDrawer}
+            selectedPage={selectedPage}
+            onSelectPage={onSelectPage}
+            projects={projects}
+            currentProject={currentProject}
+          />
         </Stack>
       </Toolbar>
     </AppBar>

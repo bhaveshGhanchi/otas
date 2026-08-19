@@ -27,6 +27,7 @@ import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import ReactMarkdown from "react-markdown";
 import { AgentManifestTemplate } from "./OtasAgentManifest";
+import { AGENT_CREATE_V1_ENDPOINT } from "../../constants";
 
 const AGENT_PROVIDER_SUGGESTIONS = [
   "Claude",
@@ -120,7 +121,7 @@ export default function CreateAgent({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("http://localhost:8000/api/agent/v1/create/", {
+      const res = await fetch(AGENT_CREATE_V1_ENDPOINT, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

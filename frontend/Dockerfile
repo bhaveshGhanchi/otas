@@ -5,10 +5,15 @@ WORKDIR /app/otas-frontend
 
 # Copy package.json and package-lock.json first to leverage Docker cache
 COPY otas-frontend/package*.json ./
-RUN npm install
+RUN apk add --no-cache python3 make g++ && npm ci
 
 # Copy the rest of the frontend code
 COPY otas-frontend .
+
+ARG VITE_UASAM_ENDPOINT=relative
+ARG VITE_BRAIN_ENDPOINT=relative
+ENV VITE_UASAM_ENDPOINT=$VITE_UASAM_ENDPOINT
+ENV VITE_BRAIN_ENDPOINT=$VITE_BRAIN_ENDPOINT
 
 # Build the Vite frontend application
 # Vite builds to 'dist' by default
@@ -21,7 +26,7 @@ WORKDIR /app
 
 # Copy backend package.json and tsconfig.json first for caching
 COPY package*.json tsconfig.json ./
-RUN npm install
+RUN npm ci
 
 # Copy backend source code
 COPY src ./src

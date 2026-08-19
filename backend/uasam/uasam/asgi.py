@@ -1,16 +1,17 @@
 """
 ASGI config for uasam project.
-
-It exposes the ASGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/5.2/howto/deployment/asgi/
 """
 
 import os
 
-from django.core.asgi import get_asgi_application
-
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'uasam.settings')
+
+try:
+    from telemetry import setup_telemetry
+    setup_telemetry(os.getenv("OTEL_SERVICE_NAME", "otas-uasam"))
+except Exception:
+    pass
+
+from django.core.asgi import get_asgi_application
 
 application = get_asgi_application()

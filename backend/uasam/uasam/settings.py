@@ -25,6 +25,13 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'some-secret')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 ALLOWED_HOSTS = ['*']
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "http://localhost:3000").split(",")
+    if origin.strip()
+]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
 
 # Application definition
 
@@ -161,6 +168,9 @@ CORS_ALLOW_HEADERS = [
     'X-OTAS-USER-TOKEN',
     'X-OTAS-AGENT-KEY',
     'X-OTAS-AGENT-SESSION-KEY',
+    'X-OTAS-AGENT-SESSION-TOKEN',
     'X-OTAS-SDK-KEY',
-    'X-OTAS-PROJECT-ID'
+    'X-OTAS-PROJECT-ID',
+    'traceparent',
+    'tracestate',
 ]

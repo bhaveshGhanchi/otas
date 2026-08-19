@@ -10,6 +10,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../AuthContext";
 import ForgotPassword from "./ForgotPassword";
 import CircularProgress from "@mui/material/CircularProgress";
+import { LOGIN_V1_ENDPOINT } from "../../constants";
 
 const Card = styled(MuiCard)(({ theme }) => ({
   display: "flex",
@@ -28,8 +29,6 @@ const Card = styled(MuiCard)(({ theme }) => ({
       "hsla(220, 30%, 5%, 0.5) 0px 5px 15px 0px, hsla(220, 25%, 10%, 0.08) 0px 15px 35px -5px",
   }),
 }));
-
-const LOGIN_ENDPOINT = "http://localhost:8000/api/user/v1/login/";
 
 export default function SignInCard() {
   const [emailError, setEmailError] = React.useState(false);
@@ -86,7 +85,7 @@ export default function SignInCard() {
     };
 
     try {
-      const res = await fetch(LOGIN_ENDPOINT, {
+      const res = await fetch(LOGIN_V1_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

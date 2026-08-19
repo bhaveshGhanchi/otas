@@ -67,6 +67,14 @@ function App() {
             }
           />
           <Route
+            path="/dashboard/:project_id/runs/:run_id"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/account"
             element={
               <ProtectedRoute>

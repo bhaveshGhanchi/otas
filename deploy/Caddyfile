@@ -1,0 +1,28 @@
+:80 {
+	encode gzip
+
+	handle /api/user* {
+		reverse_proxy uasam:8000
+	}
+	handle /api/project* {
+		reverse_proxy uasam:8000
+	}
+	handle /api/user-project* {
+		reverse_proxy uasam:8000
+	}
+	handle /api/agent* {
+		reverse_proxy uasam:8000
+	}
+	handle /admin* {
+		reverse_proxy uasam:8000
+	}
+	handle /api/v1* {
+		reverse_proxy brain:8000
+	}
+	handle /api/v2* {
+		reverse_proxy brain:8000
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

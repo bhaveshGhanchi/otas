@@ -3,22 +3,34 @@ import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import Drawer, { drawerClasses } from "@mui/material/Drawer";
+import MenuItem from "@mui/material/MenuItem";
+import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import NotificationsRoundedIcon from "@mui/icons-material/NotificationsRounded";
 import Box from "@mui/material/Box";
 import MenuButton from "./MenuButton";
+import MenuContent, { type DashboardPage } from "./MenuContent";
 import { useAuth } from "../../AuthContext";
+import type { DashboardProject } from "./SideMenu";
 
 interface SideMenuMobileProps {
   open: boolean | undefined;
   toggleDrawer: (newOpen: boolean) => () => void;
+  selectedPage: DashboardPage;
+  onSelectPage: (page: DashboardPage) => void;
+  projects: DashboardProject[];
+  currentProject?: DashboardProject;
 }
 
 export default function SideMenuMobile({
   open,
   toggleDrawer,
+  selectedPage,
+  onSelectPage,
+  projects,
+  currentProject,
 }: SideMenuMobileProps) {
   const { user, clearAuth } = useAuth();
   const navigate = useNavigate();
@@ -97,6 +109,31 @@ export default function SideMenuMobile({
 
         <Divider />
 
+        <Box sx={{ p: 2 }}>
+          <Typography variant="caption" color="text.secondary">
+            Project
+          </Typography>
+          <Select
+            fullWidth
+            size="small"
+            value={currentProject?.id ?? ""}
+            aria-label="Select project"
+            onChange={(event) => {
+              const projectId = event.target.value;
+              toggleDrawer(false)();
+              navigate(`/dashboard/${projectId}/#home`, { replace: true });
+            }}
+          >
+            {projects.map((project) => (
+              <MenuItem key={project.id} value={project.id}>
+                {project.name}
+              </MenuItem>
+            ))}
+          </Select>
+        </Box>
+
+        <Divider />
+
         {/* Main Menu Content */}
         <Box
           sx={{
@@ -106,6 +143,13 @@ export default function SideMenuMobile({
             flexDirection: "column",
           }}
         >
+          <MenuContent
+            selectedPage={selectedPage}
+            onSelectPage={(page) => {
+              onSelectPage(page);
+              toggleDrawer(false)();
+            }}
+          />
           <Divider sx={{ mt: "auto" }} />
         </Box>
 

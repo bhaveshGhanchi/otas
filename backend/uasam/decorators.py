@@ -114,19 +114,23 @@ def agent_authenticator(view_func):
             }, status=401)
 
         try:
-            parts = full_key.split("_", 2)
-            if len(parts) != 3 or parts[0] != "agent":
+            if not full_key.startswith("agent_"):
                 return JsonResponse({
                     "status": 0,
                     "status_description": "invalid_agent_key"
                 }, status=401)
 
-            prefix = parts[1]
-            key_qs = AgentKey.objects.filter(active=True, prefix=prefix).select_related("agent")
+            # token_urlsafe prefixes can themselves contain "_", so splitting the
+            # serialized key is ambiguous. Match the stored prefix before doing
+            # the constant-time password verification.
+            key_qs = AgentKey.objects.filter(active=True).select_related("agent")
 
             matched_key = None
             for key_obj in key_qs:
-                if key_obj.verify_key(full_key):
+                if (
+                    full_key.startswith(f"agent_{key_obj.prefix}_")
+                    and key_obj.verify_key(full_key)
+                ):
                     matched_key = key_obj
                     break
 

@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -m otas_cli hook --client cursor",
+        "timeout": 2,
+        "failClosed": false
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -m otas_cli hook --client cursor",
+        "timeout": 2,
+        "failClosed": false
+      }
+    ],
+    "afterAgentThought": [
+      {
+        "command": "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -m otas_cli hook --client cursor",
+        "timeout": 2,
+        "failClosed": false
+      }
+    ],
+    "afterAgentResponse": [
+      {
+        "command": "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -m otas_cli hook --client cursor",
+        "timeout": 2,
+        "failClosed": false
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -m otas_cli hook --client cursor",
+        "timeout": 2,
+        "failClosed": false
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "command": "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -m otas_cli hook --client cursor",
+        "timeout": 2,
+        "failClosed": false
+      }
+    ],
+    "afterFileEdit": [],
+    "sessionEnd": [
+      {
+        "command": "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -m otas_cli hook --client cursor",
+        "timeout": 2,
+        "failClosed": false
+      }
+    ]
+  }
+}

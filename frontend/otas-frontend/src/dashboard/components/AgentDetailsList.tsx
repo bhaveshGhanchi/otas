@@ -26,6 +26,7 @@ import VpnKeyIcon from "@mui/icons-material/VpnKey";
 
 import { AgentManifestTemplate } from "./OtasAgentManifest";
 import AgentManifestModal from "./AgentManifestModal";
+import { AGENT_KEY_CREATE_ENDPOINT } from "../../constants";
 
 interface AgentKey {
   id: string;
@@ -82,21 +83,18 @@ export default function AgentDetailsList({
     }
 
     try {
-      const res = await fetch(
-        "http://localhost:8000/api/agent/v1/agents/key/create/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-OTAS-USER-TOKEN": accessToken || "",
-            "X-OTAS-PROJECT-ID": projectId || "",
-          },
-          body: JSON.stringify({
-            agent_id: agentId,
-            validity: 30,
-          }),
-        }
-      );
+      const res = await fetch(AGENT_KEY_CREATE_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-OTAS-USER-TOKEN": accessToken || "",
+          "X-OTAS-PROJECT-ID": projectId || "",
+        },
+        body: JSON.stringify({
+          agent_id: agentId,
+          validity: 30,
+        }),
+      });
 
       const data = await res.json();
 

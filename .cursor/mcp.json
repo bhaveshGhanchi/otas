@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "otas": {
+      "command": "python",
+      "args": ["mcp-server/otas_mcp.py"],
+      "env": {
+        "OTAS_URL": "http://localhost:8080",
+        "OTAS_AGENT_KEY": "${env:OTAS_AGENT_KEY}"
+      }
+    }
+  }
+}
