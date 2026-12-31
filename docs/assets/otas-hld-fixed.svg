@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">OTAS high-level architecture</title>
+  <desc id="desc">OTAS architecture showing user and AI agents, OTAS CLI local event spool, API gateway, UASAM control plane with Postgres, Brain data plane with Redis Celery queue and Postgres, and data model.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#0d1117"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8b949e"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#58a6ff"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#3fb950"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#f0883e"/>
+    </marker>
+    <style>
+      .title { font: 700 40px Inter, Segoe UI, Arial, sans-serif; fill: #f0f6fc; }
+      .subtitle { font: 400 19px Inter, Segoe UI, Arial, sans-serif; fill: #8b949e; }
+      .groupLabel { font: 700 15px Inter, Segoe UI, Arial, sans-serif; letter-spacing: 2px; fill: #8b949e; }
+      .boxTitle { font: 700 25px Inter, Segoe UI, Arial, sans-serif; fill: #f0f6fc; }
+      .boxTitleSmall { font: 700 22px Inter, Segoe UI, Arial, sans-serif; fill: #f0f6fc; }
+      .body { font: 400 17px Inter, Segoe UI, Arial, sans-serif; fill: #c9d1d9; }
+      .bodySmall { font: 400 15px Inter, Segoe UI, Arial, sans-serif; fill: #c9d1d9; }
+      .muted { font: 400 15px Inter, Segoe UI, Arial, sans-serif; fill: #8b949e; }
+      .arrowLabel { paint-order: stroke; stroke: #0b1020; stroke-width: 5px; stroke-linejoin: round; font: 600 15px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #c9d1d9; }
+      .panelTitle { font: 700 22px Inter, Segoe UI, Arial, sans-serif; fill: #f0f6fc; }
+      .entity { font: 700 17px Inter, Segoe UI, Arial, sans-serif; fill: #58a6ff; }
+      .field { font: 400 15px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #c9d1d9; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <text x="48" y="58" class="title">OTAS High-Level Architecture</text>
+  <text x="48" y="90" class="subtitle">Observability for agentic AI systems · control plane for identity, data plane for events and analytics</text>
+
+  <!-- Group backgrounds -->
+  <rect x="32" y="122" width="482" height="690" rx="24" fill="#111827" fill-opacity="0.45" stroke="#30363d" stroke-dasharray="8 8"/>
+  <text x="56" y="154" class="groupLabel">CLIENT SIDE</text>
+
+  <rect x="780" y="122" width="462" height="300" rx="24" fill="#1f2a44" fill-opacity="0.42" stroke="#58a6ff" stroke-opacity="0.45" stroke-dasharray="8 8"/>
+  <text x="804" y="154" class="groupLabel">CONTROL PLANE · IDENTITY</text>
+
+  <rect x="780" y="452" width="462" height="360" rx="24" fill="#123524" fill-opacity="0.38" stroke="#3fb950" stroke-opacity="0.45" stroke-dasharray="8 8"/>
+  <text x="804" y="484" class="groupLabel">DATA PLANE · EVENTS</text>
+
+  <!-- Client boxes -->
+  <g>
+    <rect x="64" y="190" width="190" height="104" rx="18" fill="#161b22" stroke="#58a6ff" stroke-width="2"/>
+    <text x="159" y="234" text-anchor="middle" class="boxTitle">User</text>
+    <text x="159" y="264" text-anchor="middle" class="muted">developer / team</text>
+  </g>
+
+  <g>
+    <rect x="64" y="390" width="190" height="118" rx="18" fill="#161b22" stroke="#bc8cff" stroke-width="2"/>
+    <text x="159" y="438" text-anchor="middle" class="boxTitle">AI Agents</text>
+    <text x="159" y="468" text-anchor="middle" class="bodySmall">tool calls · prompts</text>
+    <text x="159" y="490" text-anchor="middle" class="bodySmall">handoffs · retries</text>
+  </g>
+
+  <g>
+    <rect x="300" y="540" width="190" height="118" rx="18" fill="#161b22" stroke="#f0883e" stroke-width="2"/>
+    <text x="395" y="584" text-anchor="middle" class="boxTitleSmall">OTAS CLI</text>
+    <text x="395" y="614" text-anchor="middle" class="bodySmall">local event spool</text>
+    <text x="395" y="636" text-anchor="middle" class="bodySmall">hooks capture calls</text>
+  </g>
+
+  <!-- API Gateway -->
+  <g>
+    <rect x="560" y="190" width="176" height="468" rx="20" fill="#161b22" stroke="#58a6ff" stroke-width="2.5"/>
+    <text x="648" y="262" text-anchor="middle" class="boxTitleSmall">API</text>
+    <text x="648" y="292" text-anchor="middle" class="boxTitleSmall">Gateway</text>
+    <line x1="592" y1="322" x2="704" y2="322" stroke="#30363d"/>
+    <text x="648" y="366" text-anchor="middle" class="body">rate limiter</text>
+    <text x="648" y="398" text-anchor="middle" class="body">load balancer</text>
+    <text x="648" y="452" text-anchor="middle" class="muted">routes control</text>
+    <text x="648" y="476" text-anchor="middle" class="muted">and event traffic</text>
+    <rect x="596" y="540" width="104" height="38" rx="19" fill="#1f2a44" stroke="#58a6ff"/>
+    <text x="648" y="565" text-anchor="middle" class="bodySmall">HTTPS</text>
+  </g>
+
+  <!-- UASAM -->
+  <g>
+    <rect x="812" y="190" width="252" height="172" rx="18" fill="#161b22" stroke="#58a6ff" stroke-width="2.5"/>
+    <text x="938" y="232" text-anchor="middle" class="boxTitle">UASAM</text>
+    <text x="938" y="266" text-anchor="middle" class="body">user auth</text>
+    <text x="938" y="294" text-anchor="middle" class="body">agent / project registration</text>
+    <text x="938" y="322" text-anchor="middle" class="body">session + agent key generation</text>
+  </g>
+
+  <!-- uasam_db -->
+  <g>
+    <path d="M1092 214 C1092 196 1128 184 1158 184 C1188 184 1224 196 1224 214 L1224 318 C1224 336 1188 348 1158 348 C1128 348 1092 336 1092 318 Z" fill="#161b22" stroke="#58a6ff" stroke-width="2"/>
+    <ellipse cx="1158" cy="214" rx="66" ry="30" fill="#1f2a44" stroke="#58a6ff" stroke-width="2"/>
+    <text x="1158" y="272" text-anchor="middle" class="boxTitleSmall">uasam_db</text>
+    <text x="1158" y="300" text-anchor="middle" class="muted">Postgres</text>
+  </g>
+
+  <!-- Brain -->
+  <g>
+    <rect x="812" y="540" width="252" height="172" rx="18" fill="#161b22" stroke="#3fb950" stroke-width="2.5"/>
+    <text x="938" y="582" text-anchor="middle" class="boxTitle">Brain</text>
+    <text x="938" y="616" text-anchor="middle" class="body">event ingestion</text>
+    <text x="938" y="644" text-anchor="middle" class="body">session / agent validation</text>
+    <text x="938" y="672" text-anchor="middle" class="body">analytic querying</text>
+  </g>
+
+  <!-- Redis / Celery -->
+  <g>
+    <rect x="1092" y="512" width="132" height="104" rx="16" fill="#161b22" stroke="#f0883e" stroke-width="2"/>
+    <text x="1158" y="552" text-anchor="middle" class="boxTitleSmall">Redis</text>
+    <text x="1158" y="580" text-anchor="middle" class="bodySmall">Celery queue</text>
+  </g>
+
+  <!-- braindb -->
+  <g>
+    <path d="M1092 680 C1092 662 1128 650 1158 650 C1188 650 1224 662 1224 680 L1224 772 C1224 790 1188 802 1158 802 C1128 802 1092 790 1092 772 Z" fill="#161b22" stroke="#3fb950" stroke-width="2"/>
+    <ellipse cx="1158" cy="680" rx="66" ry="30" fill="#123524" stroke="#3fb950" stroke-width="2"/>
+    <text x="1158" y="734" text-anchor="middle" class="boxTitleSmall">braindb</text>
+    <text x="1158" y="760" text-anchor="middle" class="muted">Postgres</text>
+  </g>
+
+  <!-- Arrows: client side -->
+  <path d="M130 294 L130 382" fill="none" stroke="#8b949e" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="146" y="344" class="arrowLabel">call()</text>
+
+  <path d="M254 470 C300 500 320 520 352 540" fill="none" stroke="#f0883e" stroke-width="2.5" marker-end="url(#arrowOrange)"/>
+  <text x="278" y="492" class="arrowLabel">hooks</text>
+
+  <path d="M254 232 C380 232 470 252 552 278" fill="none" stroke="#58a6ff" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+  <text x="330" y="218" class="arrowLabel">register / query</text>
+
+  <path d="M490 584 C525 570 540 552 552 532" fill="none" stroke="#f0883e" stroke-width="2.5" marker-end="url(#arrowOrange)"/>
+  <text x="470" y="532" class="arrowLabel">events / run()</text>
+
+  <!-- Arrows: gateway to planes -->
+  <path d="M736 282 C768 272 786 262 804 254" fill="none" stroke="#58a6ff" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+  <text x="770" y="205" text-anchor="middle" class="arrowLabel">register / create_api</text><text x="770" y="228" text-anchor="middle" class="arrowLabel">run()</text>
+
+  <path d="M736 600 C768 606 786 614 804 620" fill="none" stroke="#3fb950" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
+  <text x="770" y="665" text-anchor="middle" class="arrowLabel">logevents()</text><text x="770" y="688" text-anchor="middle" class="arrowLabel">queries()</text>
+
+  <!-- UASAM to DB -->
+  <path d="M1064 268 L1084 268" fill="none" stroke="#58a6ff" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+  <text x="1074" y="382" text-anchor="middle" class="arrowLabel">registration()</text>
+  <text x="1074" y="406" text-anchor="middle" class="arrowLabel">apiKey() · revoke()</text>
+
+  <!-- Brain validates with UASAM -->
+  <path d="M900 540 L900 370" fill="none" stroke="#f0883e" stroke-width="2.5" stroke-dasharray="7 7" marker-end="url(#arrowOrange)"/>
+  <text x="752" y="455" class="arrowLabel">validate api_key</text>
+
+  <!-- Brain queue and DB -->
+  <path d="M1064 586 C1080 578 1084 572 1086 564" fill="none" stroke="#f0883e" stroke-width="2.5" marker-end="url(#arrowOrange)"/>
+  <text x="1018" y="505" class="arrowLabel">enqueue</text>
+
+  <path d="M1158 616 L1158 644" fill="none" stroke="#f0883e" stroke-width="2.5" marker-end="url(#arrowOrange)"/>
+
+  <path d="M1064 700 L1084 716" fill="none" stroke="#3fb950" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
+  <text x="985" y="765" class="arrowLabel">Queries()</text>
+
+  <!-- Data model side panel -->
+  <g>
+    <rect x="1272" y="122" width="296" height="690" rx="24" fill="#111827" fill-opacity="0.72" stroke="#30363d"/>
+    <text x="1300" y="164" class="panelTitle">Data model</text>
+    <text x="1300" y="192" class="muted">identity in UASAM · events in Brain</text>
+    <line x1="1300" y1="214" x2="1540" y2="214" stroke="#30363d"/>
+
+    <text x="1300" y="248" class="entity">User</text>
+    <text x="1324" y="274" class="field">name · email · metadata</text>
+
+    <text x="1300" y="318" class="entity">Projects</text>
+    <text x="1324" y="344" class="field">project_id · user_id</text>
+    <text x="1324" y="368" class="field">agents[agent_id]</text>
+    <text x="1324" y="392" class="field">project_apikey</text>
+
+    <text x="1300" y="436" class="entity">Agent</text>
+    <text x="1324" y="462" class="field">name · user · project</text>
+    <text x="1324" y="486" class="field">apikey</text>
+
+    <text x="1300" y="530" class="entity">Run</text>
+    <text x="1324" y="556" class="field">session_id[] · ts</text>
+
+    <text x="1300" y="600" class="entity">Session</text>
+    <text x="1324" y="626" class="field">session_id · agent_id</text>
+    <text x="1324" y="650" class="field">events[]</text>
+
+    <text x="1300" y="694" class="entity">Events</text>
+    <text x="1324" y="720" class="field">event_id · meta_data</text>
+
+    <rect x="1300" y="744" width="240" height="42" rx="21" fill="#1f2a44" stroke="#58a6ff" stroke-opacity="0.6"/>
+    <text x="1420" y="771" text-anchor="middle" class="bodySmall">keys validated before ingest</text>
+  </g>
+
+  <text x="48" y="858" class="muted">Flow: register user/project/agent in UASAM, capture agent events through CLI hooks, ingest and query through Brain.</text>
+</svg>
