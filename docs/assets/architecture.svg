@@ -27,7 +27,7 @@
       .body { font: 400 17px Inter, Segoe UI, Arial, sans-serif; fill: #c9d1d9; }
       .bodySmall { font: 400 15px Inter, Segoe UI, Arial, sans-serif; fill: #c9d1d9; }
       .muted { font: 400 15px Inter, Segoe UI, Arial, sans-serif; fill: #8b949e; }
-      .arrowLabel { font: 600 15px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #c9d1d9; }
+      .arrowLabel { paint-order: stroke; stroke: #0b1020; stroke-width: 5px; stroke-linejoin: round; font: 600 15px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #c9d1d9; }
       .panelTitle { font: 700 22px Inter, Segoe UI, Arial, sans-serif; fill: #f0f6fc; }
       .entity { font: 700 17px Inter, Segoe UI, Arial, sans-serif; fill: #58a6ff; }
       .field { font: 400 15px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #c9d1d9; }
@@ -139,28 +139,28 @@
 
   <!-- Arrows: gateway to planes -->
   <path d="M736 282 C768 272 786 262 804 254" fill="none" stroke="#58a6ff" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
-  <text x="700" y="238" class="arrowLabel">register / create_api / run()</text>
+  <text x="770" y="205" text-anchor="middle" class="arrowLabel">register / create_api</text><text x="770" y="228" text-anchor="middle" class="arrowLabel">run()</text>
 
   <path d="M736 600 C768 606 786 614 804 620" fill="none" stroke="#3fb950" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
-  <text x="686" y="574" class="arrowLabel">logevents() / queries()</text>
+  <text x="770" y="665" text-anchor="middle" class="arrowLabel">logevents()</text><text x="770" y="688" text-anchor="middle" class="arrowLabel">queries()</text>
 
   <!-- UASAM to DB -->
   <path d="M1064 268 L1084 268" fill="none" stroke="#58a6ff" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
-  <text x="1018" y="214" class="arrowLabel">registration()</text>
-  <text x="1046" y="238" class="arrowLabel">apiKey() · revoke()</text>
+  <text x="1074" y="382" text-anchor="middle" class="arrowLabel">registration()</text>
+  <text x="1074" y="406" text-anchor="middle" class="arrowLabel">apiKey() · revoke()</text>
 
   <!-- Brain validates with UASAM -->
   <path d="M900 540 L900 370" fill="none" stroke="#f0883e" stroke-width="2.5" stroke-dasharray="7 7" marker-end="url(#arrowOrange)"/>
-  <text x="814" y="462" class="arrowLabel">validate api_key</text>
+  <text x="752" y="455" class="arrowLabel">validate api_key</text>
 
   <!-- Brain queue and DB -->
   <path d="M1064 586 C1080 578 1084 572 1086 564" fill="none" stroke="#f0883e" stroke-width="2.5" marker-end="url(#arrowOrange)"/>
-  <text x="1034" y="548" class="arrowLabel">enqueue</text>
+  <text x="1018" y="505" class="arrowLabel">enqueue</text>
 
   <path d="M1158 616 L1158 644" fill="none" stroke="#f0883e" stroke-width="2.5" marker-end="url(#arrowOrange)"/>
 
   <path d="M1064 700 L1084 716" fill="none" stroke="#3fb950" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
-  <text x="1002" y="742" class="arrowLabel">Queries()</text>
+  <text x="985" y="765" class="arrowLabel">Queries()</text>
 
   <!-- Data model side panel -->
   <g>
