@@ -13,6 +13,8 @@ This is a **personal fork** of the USC team project at [Anirudh-RV/otas](https:/
 
 Do not list Kafka, FastAPI, or TimescaleDB. They are not in this repo. The ingest path is Django APIs, Redis/Celery buffering, and PostgreSQL.
 
+![OTAS architecture](docs/assets/architecture.svg)
+
 ## Resume-safe bullets
 
 These match the current code and the isolated load test in [benchmark/results/latest.json](benchmark/results/latest.json):
